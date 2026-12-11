@@ -1,0 +1,66 @@
+---
+import { Font } from "astro:assets";
+
+import LeadImage from "../components/story/LeadImage.astro";
+import "../styles/global.css";
+import "../styles/article.css";
+
+import { Content } from "../method.mdx";
+
+const baseUrl = import.meta.env.BASE_URL;
+const prefix = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+
+const kicker = "The method in brief";
+const title = "From a cloud of frames to a skeleton of transitions";
+const description =
+  "The method behind Shaped by What's Missing in five steps on one toy point cloud: filtration, persistent homology, discrete-Morse cancellation, skeletonization, and what survives.";
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/png" href={prefix + "favicon.png"} />
+    <meta property="og:title" content={`${kicker}: ${title}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="article" />
+    <Font
+      cssVariable="--font-source-serif"
+      preload={[{ subset: "latin", style: "normal" }]}
+    />
+    <Font cssVariable="--font-noto-sans" />
+    <title>{`${kicker}: ${title}`}</title>
+  </head>
+  <body class="article-page">
+    <div class="masthead">
+      <div class="column">
+        <a class="mark" href={prefix}>TopoMIMIC</a>
+        <a href={prefix}>← Project page</a>
+      </div>
+    </div>
+
+    <header class="title column">
+      <p class="label">{kicker}</p>
+      <h1>{title}</h1>
+      <p class="dek">
+        How <i>Shaped by What's Missing</i> finds behavioral transitions, in five
+        steps on one toy example.
+      </p>
+      <p class="meta">
+        A companion to the <a href={prefix}>NeurReps 2026 paper</a> · 5 steps, 5 figures
+      </p>
+      <LeadImage />
+    </header>
+
+    <main class="body column">
+      <Content />
+    </main>
+
+    <footer class="colophon column">
+      <p><a href={prefix}>← Back to the project page</a></p>
+    </footer>
+  </body>
+</html>

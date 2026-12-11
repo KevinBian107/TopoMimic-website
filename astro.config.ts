@@ -57,6 +57,14 @@ export default defineConfig({
         cssVariable: "--font-noto-sans",
         weights: ["100 900"],
       },
+      {
+        provider: fontProviders.google(),
+        name: "Source Serif 4",
+        cssVariable: "--font-source-serif",
+        weights: ["400 700"],
+        styles: ["normal", "italic"],
+        subsets: ["latin", "greek"],
+      },
     ],
   },
   image: {

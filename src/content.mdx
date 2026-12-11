@@ -86,7 +86,7 @@ The pipeline has three steps. The first two run on each clip separately and turn
 
 The discrete-Morse graph reconstruction we build on was developed to recover road networks from noisy GPS samples, and that two-dimensional setting is the easiest place to see what it does. Points sampled around a hidden graph induce a density field. Viewed as a terrain, the hidden roads are its **mountain ridges**: formally the 1-stable manifolds, the integral lines that connect density peaks through saddles. Estimating them directly is fragile, so the construction works with discrete Morse theory on a simplicial complex over the points and uses persistent homology to cancel ridges that are not significant, under a threshold δ.
 
-Below is that construction run for real (for a stage-by-stage account of the algorithm itself, see the <a href="/TopoMimic-website/tutorial">PCD walkthrough</a>). The point cloud and terrain are the road network of the paper's Figure 3A; the red graph is the raw output of the same discrete-Morse backend we use on trajectories, recomputed at each δ.
+Below is that construction run for real (for the construction itself in five short steps, see the <a href="/TopoMimic-website/method">method in brief</a>). The point cloud and terrain are the road network of the paper's Figure 3A; the red graph is the raw output of the same discrete-Morse backend we use on trajectories, recomputed at each δ.
 
 <Wide n={5} title="Ridges of a density terrain, recovered by discrete-Morse reconstruction.">
   <DMTerrain client:visible data={terrain} />

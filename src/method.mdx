@@ -1,0 +1,125 @@
+import StoryFigure from "./components/story/StoryFigure.astro";
+import FiltrationPanels from "./components/story/FiltrationPanels.tsx";
+import PersistenceScrub from "./components/story/PersistenceScrub.tsx";
+import CancelForest from "./components/story/CancelForest.tsx";
+import SkeletonTrace from "./components/story/SkeletonTrace.tsx";
+import SkeletonReading from "./components/story/SkeletonReading.tsx";
+
+export const base = import.meta.env.BASE_URL;
+export const Blue = (props) => <b style={{ color: "#1f78b4" }}>{props.children}</b>;
+export const Red = (props) => <b style={{ color: "#d62728" }}>{props.children}</b>;
+export const Step = (props) => (
+  <h2 id={props.id} class="step">
+    <span class="label count">Step {props.n} of 5</span>
+    {props.children}
+  </h2>
+);
+
+<h2 id="short" class="label">The short version</h2>
+
+A clip of behavior is a cloud of points, one for each frame, each carrying a short window of recent motion. Where the animal holds a behavior the points pile up. Where it moves from one behavior to the next they thin out into a corridor, and when it comes back a different way the corridors close into a loop. Counting those features is not enough. We need to know *where* they are, because a transition is a place in the cloud and the frames that sit there.
+
+So we start with a graph that connects far too much, let persistence say which of its features last, and cancel the rest. What cannot be cancelled is a thin skeleton of ridges that runs from one dense region to the next. Those ridges are the transitions.
+
+1. [Filtration.](#filtration) Let the cloud appear from its densest points outward.
+2. [Persistent homology.](#persistence) Record when each component and each loop is born, and when it dies.
+3. [Cancellation.](#cancellation) Fold every feature that dies young into its larger neighbour.
+4. [Skeleton.](#skeleton) Trace the ridges that are left.
+5. [What survives.](#survives) The loops and corridors that last, drawn through the data itself.
+
+Everything below runs on one toy cloud of 180 points: two dense regions, two routes between them, a spur to a third small region, and nine stray points. The figures are drawn from the output of the same discrete-Morse code that we run on rat trajectories, with nothing adjusted by hand.
+
+<Step n={1} id="filtration">Filtration: dense first</Step>
+
+Reveal the landscape from its dense regions toward its sparse ones, and let connectivity and loops emerge on their own.
+
+- Every point gets a density score from its *k* nearest neighbours. Close neighbours mean a dense spot, far ones a sparse spot.
+- Over the points we build a complex: vertices, edges between pairs, and filled triangles between triples. It is a sparse, density-weighted Rips complex, and it connects far more than the data needs. That is on purpose.
+- Every simplex gets a filtration value α, which fixes the order of entry. A dense vertex enters early. An edge enters once both of its ends are in and the scale has grown enough for them to reach each other. A triangle enters with the last of its three edges.
+- Nothing enters before its own boundary.
+
+<StoryFigure n={1} title="The toy cloud and its filtration.">
+  <FiltrationPanels client:visible />
+  <Fragment slot="caption">
+    Density is how close a point's five nearest neighbours are (k = 5). The three panels below are the same complex at three filtration values: 180 points, 2,046 edges and 11,519 triangles by the end.
+  </Fragment>
+</StoryFigure>
+
+<Step n={2} id="persistence">Persistent homology: what is born and what dies</Step>
+
+Every simplex that enters either creates a feature or destroys one. Persistence is how long the feature lasts in between.
+
+- A vertex creates a connected component.
+- A <Blue>negative edge</Blue> joins two components, so one of them ends.
+- A <Red>positive edge</Red> joins two points that were already connected, so it closes a loop.
+- A triangle fills a loop in, and the loop ends.
+
+Birth is the filtration value of the creator, death is that of the destroyer, and persistence is death minus birth. The pairing itself comes from the standard reduction of the boundary matrix. In a density filtration, a component that lasts is a prominent density peak, one that stays apart until late. A loop that lasts is a second way around, one the data does not fill in.
+
+<StoryFigure n={2} title="Creators and destroyers.">
+  <PersistenceScrub client:visible />
+  <Fragment slot="caption">
+    Drag along the bars, or press play. Each bar is one feature, drawn from its birth to its death. In this cloud the ring is born at α = 0.37 and filled at α = 1.08. No other loop lasts longer than 0.02.
+  </Fragment>
+</StoryFigure>
+
+<Step n={3} id="cancellation">Discrete Morse theory: cancel what does not last</Step>
+
+Small peaks and shallow saddles are absorbed into larger structures. Prominent peaks, and the connections between them, stay.
+
+- A discrete gradient pairs a simplex with a neighbour one dimension up: a vertex with one of its edges, an edge with one of its triangles. Read a vertex and its edge as an arrow that says where to go from this point. Each simplex is in at most one pair, and following the arrows never leads back to where you started.
+- Whatever is left unpaired is **critical**. A critical vertex is a density peak. A critical edge is a saddle: the pass between two peaks, or the edge that closes a loop.
+- Start with nothing paired, so that everything is critical. Persistence has already matched each peak with the edge that ends it. Wherever that match has persistence at most δ and the two are joined by a single gradient path, reverse the path. Both stop being critical, and the small peak now flows into its larger neighbour.
+- We never store the whole field. The cancelled negative edges form a forest, and the way from any point to its peak is the way to the root of its tree.
+
+<StoryFigure n={3} title="Cancellation, one pair at a time.">
+  <CancelForest client:visible />
+  <Fragment slot="caption">
+    Each arrow is a cancelled pair. Every point flows along the arrows to the peak of its tree (blue). At δ = 0.15, 177 of the 179 pairs are cancelled and three peaks are left. The stray points are absorbed too.
+  </Fragment>
+</StoryFigure>
+
+<Step n={4} id="skeleton">Skeleton: trace the ridges</Step>
+
+The goal is the ridges of the density landscape, not only its dense regions.
+
+- Keep every edge whose persistence is above δ. A <Blue>negative</Blue> one is the pass between two surviving peaks. A <Red>positive</Red> one closes a loop that lasts.
+- From each end of a kept edge, follow the arrows to a peak.
+- The kept edges together with their paths are the discrete-Morse skeleton.
+- A cancelled edge is not a deleted edge. The paths run along cancelled edges, which is how the skeleton keeps the geometry of the cloud.
+
+In the continuous picture these curves are the ridges that join density maxima through saddles, the 1-stable manifolds of the density in the convention of the paper.
+
+<StoryFigure n={4} title="Three kept edges, six paths.">
+  <SkeletonTrace client:visible />
+  <Fragment slot="caption">
+    At δ = 0.15 the kept edges are the two passes and the edge that closes the ring. Set δ too low and noise survives as extra branches and loops. Set it too high and the corridor to the third region is cancelled.
+  </Fragment>
+</StoryFigure>
+
+<Step n={5} id="survives">What survives</Step>
+
+The skeleton is a simplified drawing of the persistent one-dimensional shape of the cloud, made of the cloud's own points.
+
+- Short-lived features are gone. Here that is 177 small peaks and every loop but one.
+- Long-lived features are kept one for one. The skeleton has exactly one loop for each loop that outlives δ.
+- Every vertex of the skeleton is a point of the cloud, so each loop and corridor maps back to frames.
+- Dense regions are configurations the animal occupies often. The corridors and loops between them show how it gets from one to the other. We do not cluster the dense regions first and infer transitions afterwards. We recover the structures that connect them directly.
+
+<StoryFigure n={5} title="The skeleton, read as behavior.">
+  <SkeletonReading client:visible />
+  <Fragment slot="caption">
+    Below, every feature by how long it lasts. The four bars that reach past δ are what the skeleton keeps: three peaks and one loop.
+  </Fragment>
+</StoryFigure>
+
+<h2 id="next">From skeleton to transitions</h2>
+
+In the paper these five stages are the first of three steps, and they run on every clip. Before them, each frame is stacked with two delayed copies of itself, so that a point of the cloud is a short movement instead of a single pose. After them, the loops of the skeleton become DM-cycles and its corridors become DM-paths, and the primitives from all clips are pooled and clustered under the 2-Wasserstein distance into behavioral transitions. The <a href={base}>project page</a> shows those steps on real rat clips.
+
+<aside class="sources">
+<div class="label">Sources</div>
+
+The reconstruction is the discrete-Morse graph skeletonization of [Dey, Wang and Wang (2018)](https://doi.org/10.4230/LIPIcs.SoCG.2018.31), extended to high-dimensional point clouds by [Magee and Wang (2022)](https://doi.org/10.20382/jocg.v13i1a16) and run with their code, [PCD-Graph-Recon-DM](https://github.com/lucasjmagee/PCD-Graph-Recon-DM). The formal statements and guarantees are in those papers.
+
+</aside>
